@@ -13,6 +13,7 @@ import {
 
 const DEFAULT_CACHE_TTL_MS = 10 * 60 * 1000;
 const RAW_MOV_SIZE_THRESHOLD_MB = 18;
+const YT_EXTRACTOR_ARGS = [];
 
 export async function searchYouTube(query, limit = 5, { localBinDir = null } = {}) {
   const { stdout } = await runYtDlp(
@@ -83,7 +84,7 @@ export async function resolveYouTubeTarget(queryOrTarget, { localBinDir = null }
     let uploader = 'YouTube';
     try {
       const { stdout } = await runYtDlp(
-        ['--no-playlist', '--no-warnings', '--print', '%(title)s|||%(uploader)s', cleanUrl],
+        ['--no-playlist', '--no-warnings', ...YT_EXTRACTOR_ARGS, '--print', '%(title)s|||%(uploader)s', cleanUrl],
         { timeout: 25_000, localBinDir }
       );
       const [rawTitle, rawUploader] = stdout.trim().split('|||');
@@ -128,11 +129,22 @@ export async function downloadVideo(
   const filePath = path.join(targetDir, `${cacheId}${preferRawMaster ? '_raw' : ''}.mp4`);
 
   const formatSelector = preferRawMaster
-    ? 'bestvideo+bestaudio/best'
-    : `bestvideo[height<=${maxHeight}][vcodec^=avc1][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=${maxHeight}][ext=mp4]+bestaudio[ext=m4a]/best[height<=${maxHeight}][ext=mp4]/bestvideo[height<=${maxHeight}]+bestaudio/best`;
+  ? 'bv*+ba/b'
+  : `bv*[height<=${maxHeight}][vcodec^=avc1][ext=mp4]+ba[ext=m4a]/bv*[height<=${maxHeight}][ext=mp4]+ba[ext=m4a]/b[height<=${maxHeight}][ext=mp4]/bv*[height<=${maxHeight}]+ba/b`;
 
   await runYtDlp(
-    ['--no-playlist', '--no-warnings', '-f', formatSelector, '--merge-output-format', 'mp4', '-o', filePath, url],
+    [
+      '--no-playlist',
+      '--no-warnings',
+      ...YT_EXTRACTOR_ARGS,
+      '-f',
+      formatSelector,
+      '--merge-output-format',
+      'mp4',
+      '-o',
+      filePath,
+      url
+    ],
     { timeout: 120_000, needFfmpeg: true, localBinDir }
   );
 
@@ -173,11 +185,14 @@ export async function downloadAudio(
   {
     quality = '0',
     outputDir = DEFAULT_TEMP_DIR,
+    autoCleanupMs = DEFAULT_CACHE_TTL_MS,
     embedMetadata = true,
     localBinDir = null
   } = {}
 ) {
   const targetDir = ensureDir(outputDir);
+  if (autoCleanupMs > 0) cleanupExpiredFiles(targetDir, autoCleanupMs);
+
   const { url, title, uploader } = await resolveYouTubeTarget(queryOrTarget, { localBinDir });
   const meta = resolveTrackMetadata(title, uploader);
   const baseFileName = sanitizeMediaFilename(`${meta.title} - ${meta.artist}`, 'YouTube_Audio');
@@ -188,6 +203,7 @@ export async function downloadAudio(
   const args = [
     '--no-playlist',
     '--no-warnings',
+    ...YT_EXTRACTOR_ARGS,
     '-x',
     '--audio-format',
     'mp3',
@@ -210,6 +226,10 @@ export async function downloadAudio(
 
   if (!fs.existsSync(filePath)) {
     throw new Error('yt-dlp failed to generate the audio file.');
+  }
+
+  if (autoCleanupMs > 0) {
+    setTimeout(() => removeFileSafe(filePath), autoCleanupMs).unref();
   }
 
   return {

@@ -5,6 +5,15 @@
 **Zero-bloat `yt-dlp` toolkit for Node.js, Linux CLI, Windows, and Android (Termux).**
 
 <p>
+  <a href="https://www.npmjs.com/package/wolfie-ytdlpkit">
+    <img src="https://img.shields.io/npm/v/wolfie-ytdlpkit?style=flat-square&logo=npm&logoColor=white&color=CB3837" alt="npm version" />
+  </a>
+  <a href="https://www.npmjs.com/package/wolfie-ytdlpkit">
+    <img src="https://img.shields.io/npm/dt/wolfie-ytdlpkit?style=flat-square&logo=npm&logoColor=white&color=CC3534" alt="npm downloads" />
+  </a>
+  <a href="https://github.com/afh21-21/Wolfie-ytdlpkit/packages">
+    <img src="https://img.shields.io/badge/GitHub%20Packages-afh21--21-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub Packages" />
+  </a>
   <img src="https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js" />
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20Termux-blue?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Powered%20by-yt--dlp%20%26%20FFmpeg-red?style=flat-square" alt="Powered by yt-dlp" />
@@ -33,7 +42,7 @@
 
 - **WhatsApp Bots (Baileys / Wolfie Tempest):** Clean `import` API returning file paths, smart codec flags (`isWaReady`), and structured JSON metadata—no messy stdout spam.
 - **Linux & Termux CLI (`ytw`):** Fast, terminal-first downloader for daily use.
-- **Local Web UI (`server.js`):** Zero-dependency button-based interface accessible from any browser.
+- **Local Web UI (`server.js`):** Zero-dependency button-based interface accessible from any browser with automatic 10-minute TTL temp cleanup.
 - **Windows App:** Ready to be packaged into a standalone executable with automatic binary detection for `yt-dlp.exe` and `ffmpeg.exe`.
 
 > **Credits & Attribution:** This project is a wrapper and toolkit interface only. All media extraction and downloading are powered entirely by **[yt-dlp](https://github.com/yt-dlp/yt-dlp)** and **[FFmpeg](https://ffmpeg.org/)**.
@@ -60,16 +69,25 @@ Make sure `yt-dlp` and `ffmpeg` are installed and available in your system `PATH
 
 ## Installation
 
-### As a Library (Node.js / Baileys Bot)
+### From npm (Recommended)
+
+**As a Library (Node.js / Baileys Bot):**
 ```bash
 npm install wolfie-ytdlpkit
 
 ```
 
-### As a Global CLI (Linux / Terminal)
+**As a Global CLI (`ytw`):**
 
 ```bash
 npm install -g wolfie-ytdlpkit
+
+```
+
+### From GitHub Packages
+
+```bash
+npm install @afh21-21/wolfie-ytdlpkit --registry=[https://npm.pkg.github.com](https://npm.pkg.github.com)
 
 ```
 
@@ -117,7 +135,7 @@ Output: File Path (`./temp/`) • JSON Metadata • HTTP Stream
 
 
 * **Metadata & Clean Filenames (`wolfie-metadata.js`):** Strips OS-illegal characters and noisy tags (e.g., `(Official Video)`, `VEVO`, `- Topic`), splits `artist` and `title`, and embeds ID3 metadata into MP3 outputs.
-* **Local Temp Management (`wolfie-utils.js`):** Stores temporary downloads inside a self-contained `./temp/` directory with automatic TTL-based cleanup so your system temp stays uncluttered.
+* **Local Temp Management (`wolfie-utils.js`):** Stores temporary downloads inside a self-contained `./temp/` directory with automatic 10-minute TTL-based cleanup so your storage stays uncluttered.
 
 ---
 
@@ -182,11 +200,8 @@ pip install -U yt-dlp
 # Grant access to Android internal storage
 termux-setup-storage
 
-# Clone and link the CLI globally
-git clone [https://github.com/afh21-21/Wolfie-ytdlpkit.git](https://github.com/afh21-21/Wolfie-ytdlpkit.git)
-cd Wolfie-ytdlpkit
-chmod +x bin/cli.js
-npm link
+# Install globally via npm
+npm install -g wolfie-ytdlpkit
 
 ```
 
@@ -241,11 +256,12 @@ Wolfie-ytdlpkit/
 │   ├── wolfie-runner.js        # Safe execFile wrapper
 │   └── wolfie-utils.js         # Temp folder management & concurrency helpers
 ├── web/
-│   └── index.html              # Dark-mode Web UI
+│   └── index.html              # Light/Dark mode Web UI
 ├── server.js                   # Zero-dependency HTTP server for Web UI
 ├── .gitignore
 ├── package.json
 └── README.md
+
 ```
 
 ## License & Credits

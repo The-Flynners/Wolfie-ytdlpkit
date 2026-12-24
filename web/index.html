@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>⌬ Wolfie-ytdlpkit</title>
+  <title>⌬ Wolfie-ytdlpkit — Fast YouTube Downloader</title>
   <style>
     :root {
       --bg: #0f1117;
+      --bg-elev: #151924;
       --card: #171a23;
       --border: #262b38;
       --text: #e6e9f2;
@@ -15,138 +16,431 @@
       --accent-hover: #dc2626;
       --btn: #222736;
       --btn-hover: #2d3448;
+      --ok: #4ade80;
+      --err: #f87171;
+      --shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+
+    [data-theme="light"] {
+      --bg: #f6f7fb;
+      --bg-elev: #ffffff;
+      --card: #ffffff;
+      --border: #e2e6f0;
+      --text: #141824;
+      --muted: #5c6478;
+      --accent: #dc2626;
+      --accent-hover: #b91c1c;
+      --btn: #eef1f7;
+      --btn-hover: #e2e6f0;
+      --ok: #16a34a;
+      --err: #dc2626;
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     body {
       margin: 0;
       min-height: 100vh;
       background: var(--bg);
       color: var(--text);
+      transition: background 0.2s ease, color 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Navbar */
+    .navbar {
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 14px 20px;
       display: flex;
       align-items: center;
-      justify-content: center;
-      padding: 24px;
+      justify-content: space-between;
+      gap: 12px;
     }
-    .container {
-      width: 100%;
-      max-width: 560px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 28px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
-    }
-    h1 { margin: 0 0 6px; font-size: 1.5rem; letter-spacing: -0.02em; }
-    .subtitle { margin: 0 0 22px; color: var(--muted); font-size: 0.9rem; }
-    .input-row { display: flex; gap: 10px; }
-    input {
-      flex: 1;
-      background: var(--bg);
-      border: 1px solid var(--border);
+    .brand {
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
       color: var(--text);
-      border-radius: 10px;
-      padding: 12px 14px;
-      font-size: 0.95rem;
-      outline: none;
+      text-decoration: none;
     }
-    input:focus { border-color: var(--accent); }
-    button {
+    .brand span { color: var(--accent); }
+    .theme-btn {
       cursor: pointer;
-      border: 1px solid var(--border);
       background: var(--btn);
       color: var(--text);
-      border-radius: 10px;
-      padding: 12px 16px;
-      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.85rem;
       font-weight: 600;
       transition: 0.15s ease;
     }
-    button:hover:not(:disabled) { background: var(--btn-hover); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary {
+    .theme-btn:hover { background: var(--btn-hover); }
+
+    /* Main Layout */
+    main { flex: 1; }
+    .hero {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 56px 20px 32px;
+      text-align: center;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.9rem, 4vw, 2.6rem);
+      letter-spacing: -0.03em;
+    }
+    .hero p {
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    /* Search Box */
+    .search-shell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      box-shadow: var(--shadow);
+    }
+    .search-shell:focus-within { border-color: var(--accent); }
+    .search-shell input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.98rem;
+      padding: 10px 12px;
+      outline: none;
+      min-width: 0;
+    }
+    .chip-btn, .submit-btn {
+      cursor: pointer;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      transition: 0.15s ease;
+      white-space: nowrap;
+    }
+    .chip-btn {
+      background: var(--btn);
+      color: var(--text);
+    }
+    .chip-btn:hover { background: var(--btn-hover); }
+    .submit-btn {
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
+      padding: 10px 20px;
     }
-    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .submit-btn:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
     .status {
-      margin-top: 16px;
-      font-size: 0.88rem;
+      margin-top: 14px;
+      font-size: 0.9rem;
       color: var(--muted);
-      min-height: 20px;
+      min-height: 22px;
     }
-    .status.error { color: #f87171; }
-    .status.ok { color: #4ade80; }
+    .status.ok { color: var(--ok); }
+    .status.error { color: var(--err); }
+
+    /* Info Result Card */
     .info-card {
       display: none;
-      margin-top: 20px;
-      padding: 16px;
-      border-radius: 12px;
-      background: var(--bg);
+      max-width: 720px;
+      margin: 22px auto 0;
+      text-align: left;
+      background: var(--card);
       border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
     }
     .info-card.show { display: block; }
-    .info-title { font-weight: 700; margin-bottom: 6px; line-height: 1.4; }
-    .info-meta { color: var(--muted); font-size: 0.85rem; margin-bottom: 14px; }
+    .info-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 4px; line-height: 1.4; }
+    .info-meta { color: var(--muted); font-size: 0.86rem; margin-bottom: 14px; }
+
     .spec-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
       margin-bottom: 16px;
-      font-size: 0.82rem;
     }
     .spec-box {
-      background: var(--card);
+      background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
     }
-    .spec-box span { display: block; color: var(--muted); margin-bottom: 3px; }
+    .spec-box span { display: block; color: var(--muted); margin-bottom: 2px; }
+
     .actions {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(4, 1fr);
       gap: 10px;
+    }
+    .actions button {
+      cursor: pointer;
+      background: var(--btn);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      transition: 0.15s ease;
+    }
+    .actions button:hover:not(:disabled) { background: var(--btn-hover); }
+    .actions .btn-raw {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .actions .btn-raw:hover:not(:disabled) { background: var(--accent-hover); }
+
+    /* TTL Ready Box */
+    .ttl-box {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.86rem;
+    }
+    .ttl-box.show { display: flex; }
+    .ttl-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--accent);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-left: 6px;
+    }
+    .redl-btn {
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    /* Sections */
+    .section {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 32px 20px;
+    }
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 0 0 32px;
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .step-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-right: 8px;
+    }
+    .step-card h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+    }
+    .step-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    /* FAQ */
+    .faq h2 { font-size: 1.3rem; margin: 0 0 14px; }
+    details {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.94rem;
+      list-style: none;
+    }
+    summary::-webkit-details-marker { display: none; }
+    details p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    /* Footer */
+    footer {
+      background: var(--bg-elev);
+      border-top: 1px solid var(--border);
+      padding: 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+    footer a { color: var(--text); text-decoration: none; font-weight: 600; }
+
+    @media (max-width: 720px) {
+      .search-shell { flex-wrap: wrap; }
+      .search-shell input { width: 100%; }
+      .actions { grid-template-columns: 1fr 1fr; }
+      .steps { grid-template-columns: 1fr; }
+      .spec-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>⌬ Wolfie-ytdlpkit ⌬</h1>
-    <p class="subtitle">Zero-bloat YouTube downloader — paste a link, click a button, done.</p>
-
-    <div class="input-row">
-      <input id="urlInput" type="text" placeholder="Paste a YouTube link or enter a song title..." />
-      <button id="checkBtn" class="btn-primary">Search</button>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="/" class="brand">⌬ <span>WOLFIE</span>-YTDLPKIT</a>
+      <button id="themeToggle" class="theme-btn" type="button" aria-label="Toggle theme">🌙 Dark</button>
     </div>
+  </header>
 
-    <div id="status" class="status"></div>
+  <main>
+    <section class="hero">
+      <h1>YouTube Downloader</h1>
+      <p>Zero-bloat MP3, MP4 & RAW Master downloader — direct browser pop-up with 10-minute auto-cleanup.</p>
 
-    <div id="infoCard" class="info-card">
-      <div id="infoTitle" class="info-title"></div>
-      <div id="infoMeta" class="info-meta"></div>
-
-      <div class="spec-grid">
-        <div class="spec-box">
-          <span>MP4 Standard</span>
-          <strong id="mp4Spec">-</strong>
-        </div>
-        <div class="spec-box">
-          <span>RAW Master</span>
-          <strong id="rawSpec">-</strong>
-        </div>
+      <div class="search-shell">
+        <input id="urlInput" type="text" placeholder="Paste YouTube URL or search a song title..." autocomplete="off" />
+        <button id="pasteBtn" class="chip-btn" type="button">Paste</button>
+        <button id="clearBtn" class="chip-btn" type="button" style="display:none;">Clear</button>
+        <button id="checkBtn" class="submit-btn" type="button">Search</button>
       </div>
 
-      <div class="actions">
-        <button data-mode="mp3">🎵 Download MP3</button>
-        <button data-mode="mp4" data-height="720">🎬 MP4 720p</button>
-        <button data-mode="mp4" data-height="1080">📺 MP4 1080p</button>
-        <button data-mode="raw" class="btn-primary">🎞️ RAW Master</button>
+      <div id="status" class="status"></div>
+
+      <div id="infoCard" class="info-card">
+        <div id="infoTitle" class="info-title"></div>
+        <div id="infoMeta" class="info-meta"></div>
+
+        <div class="spec-grid">
+          <div class="spec-box">
+            <span>MP4 Standard</span>
+            <strong id="mp4Spec">-</strong>
+          </div>
+          <div class="spec-box">
+            <span>RAW Master</span>
+            <strong id="rawSpec">-</strong>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" data-mode="mp3">🎵 MP3 Audio</button>
+          <button type="button" data-mode="mp4" data-height="720">🎬 MP4 720p</button>
+          <button type="button" data-mode="mp4" data-height="1080">📺 MP4 1080p</button>
+          <button type="button" data-mode="raw" class="btn-raw">🎞️ RAW Master</button>
+        </div>
+
+        <div id="ttlBox" class="ttl-box">
+          <div>
+            Ready: <strong id="ttlFileName">-</strong>
+            <span id="ttlTimer" class="ttl-badge">10:00</span>
+          </div>
+          <button id="redownloadBtn" class="redl-btn" type="button">Save Again</button>
+        </div>
       </div>
-    </div>
-  </div>
+    </section>
+
+    <section class="section">
+      <hr class="divider" />
+      <div class="steps">
+        <div class="step-card">
+          <h3><span class="step-num">1</span>Find Media</h3>
+          <p>Copy any YouTube video/music link, or simply type a song title directly into the search box.</p>
+        </div>
+        <div class="step-card">
+          <h3><span class="step-num">2</span>Pick Format</h3>
+          <p>Review the estimated MP4 vs RAW Master resolution and file size, then click your desired format.</p>
+        </div>
+        <div class="step-card">
+          <h3><span class="step-num">3</span>Auto Pop-Up Save</h3>
+          <p>Your browser download dialog opens automatically. Cached files expire and self-delete after 10 minutes.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section faq">
+      <h2>Frequently Asked Questions</h2>
+      <details>
+        <summary>Does the server keep my downloaded files?</summary>
+        <p>No. Temporary files are stored strictly inside <code>./temp/</code> with a 10-minute TTL and automatically removed by the server cleaner.</p>
+      </details>
+      <details>
+        <summary>What is the difference between MP4 and RAW Master?</summary>
+        <p>MP4 Standard targets wide compatibility (H.264/AAC), while RAW Master fetches the highest available native video and audio streams.</p>
+      </details>
+      <details>
+        <summary>Can I run this locally on Arch Linux, Windows, or Termux?</summary>
+        <p>Yes. Install globally via <code>npm install -g wolfie-ytdlpkit</code> or run <code>node server.js</code> directly from the repository.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    © 2026 <a href="https://github.com/afh21-21" target="_blank" rel="noopener">The_Flynner's (afh21-21)</a> • Powered by yt-dlp & FFmpeg
+  </footer>
 
   <script>
+    const root = document.documentElement;
+    const themeToggle = document.getElementById('themeToggle');
     const urlInput = document.getElementById('urlInput');
+    const pasteBtn = document.getElementById('pasteBtn');
+    const clearBtn = document.getElementById('clearBtn');
     const checkBtn = document.getElementById('checkBtn');
     const statusEl = document.getElementById('status');
     const infoCard = document.getElementById('infoCard');
@@ -154,7 +448,58 @@
     const infoMeta = document.getElementById('infoMeta');
     const mp4Spec = document.getElementById('mp4Spec');
     const rawSpec = document.getElementById('rawSpec');
+    const ttlBox = document.getElementById('ttlBox');
+    const ttlFileName = document.getElementById('ttlFileName');
+    const ttlTimer = document.getElementById('ttlTimer');
+    const redownloadBtn = document.getElementById('redownloadBtn');
+
     let currentUrl = '';
+    let activeDownloadUrl = '';
+    let countdownInterval = null;
+
+    // Theme initialization
+    function applyTheme(theme) {
+      root.setAttribute('data-theme', theme);
+      localStorage.setItem('wolfie_theme', theme);
+      themeToggle.textContent = theme === 'light' ? '☀️ Light' : '🌙 Dark';
+    }
+    const savedTheme = localStorage.getItem('wolfie_theme');
+    const preferredTheme = savedTheme || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    applyTheme(preferredTheme);
+
+    themeToggle.addEventListener('click', () => {
+      applyTheme(root.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+    });
+
+    // Input Paste / Clear helpers
+    function syncInputButtons() {
+      const hasValue = urlInput.value.trim().length > 0;
+      pasteBtn.style.display = hasValue ? 'none' : 'inline-block';
+      clearBtn.style.display = hasValue ? 'inline-block' : 'none';
+    }
+    urlInput.addEventListener('input', syncInputButtons);
+
+    pasteBtn.addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          urlInput.value = text.trim();
+          syncInputButtons();
+          urlInput.focus();
+        }
+      } catch {
+        setStatus('Clipboard access denied. Please paste manually.', 'error');
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      urlInput.value = '';
+      syncInputButtons();
+      infoCard.classList.remove('show');
+      ttlBox.classList.remove('show');
+      setStatus('');
+      urlInput.focus();
+    });
 
     const fmtSize = (mb) => (mb > 0 ? `~${mb.toFixed(1)} MB` : 'Auto / Stream');
 
@@ -168,12 +513,32 @@
       document.querySelectorAll('.actions button').forEach((b) => (b.disabled = disabled));
     }
 
+    function startCountdown(expiresAt) {
+      if (countdownInterval) clearInterval(countdownInterval);
+      const tick = () => {
+        const remainSec = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+        const m = String(Math.floor(remainSec / 60)).padStart(2, '0');
+        const s = String(remainSec % 60).padStart(2, '0');
+        ttlTimer.textContent = `${m}:${s}`;
+        if (remainSec <= 0) {
+          clearInterval(countdownInterval);
+          ttlTimer.textContent = 'Expired';
+          redownloadBtn.disabled = true;
+          activeDownloadUrl = '';
+        }
+      };
+      redownloadBtn.disabled = false;
+      tick();
+      countdownInterval = setInterval(tick, 1000);
+    }
+
     async function fetchInfo() {
       const val = urlInput.value.trim();
       if (!val) return setStatus('Please enter a URL or song title first.', 'error');
 
       setButtonsDisabled(true);
       infoCard.classList.remove('show');
+      ttlBox.classList.remove('show');
       setStatus('Fetching video info...');
 
       try {
@@ -198,7 +563,7 @@
     async function startDownload(mode, maxHeight = 1080) {
       if (!currentUrl) return;
       setButtonsDisabled(true);
-      setStatus(`Processing download (${mode.toUpperCase()})... Please wait.`);
+      setStatus(`Preparing download (${mode.toUpperCase()})... Please wait.`);
 
       try {
         const res = await fetch('/api/download', {
@@ -207,25 +572,18 @@
           body: JSON.stringify({ url: currentUrl, mode, maxHeight })
         });
 
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.error || 'Download failed.');
-        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Download failed.');
 
-        const disposition = res.headers.get('Content-Disposition') || '';
-        const match = disposition.match(/filename="([^"]+)"/);
-        const fileName = match ? decodeURIComponent(match[1]) : `wolfie_download.${mode === 'mp3' ? 'mp3' : 'mp4'}`;
+        activeDownloadUrl = data.downloadUrl;
+        ttlFileName.textContent = data.fileName;
+        ttlBox.classList.add('show');
+        startCountdown(data.expiresAt);
 
-        const blob = await res.blob();
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(a.href);
+        // Trigger native browser "Save As" pop-up download
+        window.location.href = data.downloadUrl;
 
-        setStatus(`Done! "${fileName}" has been downloaded.`, 'ok');
+        setStatus(`Ready! "${data.fileName}" download started (expires in 10 minutes).`, 'ok');
       } catch (err) {
         setStatus(err.message, 'error');
       } finally {
@@ -239,6 +597,9 @@
     });
     document.querySelectorAll('.actions button').forEach((btn) => {
       btn.addEventListener('click', () => startDownload(btn.dataset.mode, Number(btn.dataset.height) || 1080));
+    });
+    redownloadBtn.addEventListener('click', () => {
+      if (activeDownloadUrl) window.location.href = activeDownloadUrl;
     });
   </script>
 </body>
