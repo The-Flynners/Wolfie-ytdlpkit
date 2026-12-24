@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⌬ Wolfie-ytdlpkit
+# ⌬ Wolfie-ytdlpkit ⌬
 
 **Zero-bloat `yt-dlp` toolkit for Node.js, Linux CLI, and Windows.**
 
