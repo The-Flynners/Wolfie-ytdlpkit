@@ -1,0 +1,230 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { runYtDlp } from './wolfie-runner.js';
+import { probeVideoInfo, probeYouTubeInfo } from './wolfie-probe.js';
+import { sanitizeMediaFilename, resolveTrackMetadata, formatDuration } from './wolfie-metadata.js';
+import {
+  DEFAULT_TEMP_DIR,
+  ensureDir,
+  removeFileSafe,
+  generateTimestampId,
+  cleanupExpiredFiles
+} from './utils.js';
+
+const DEFAULT_CACHE_TTL_MS = 10 * 60 * 1000;
+const RAW_MOV_SIZE_THRESHOLD_MB = 18;
+
+export async function searchYouTube(query, limit = 5, { localBinDir = null } = {}) {
+  const { stdout } = await runYtDlp(
+    ['--flat-playlist', '--dump-json', '--no-warnings', `ytsearch${limit}:${query}`],
+    { timeout: 30_000, maxBuffer: 10 * 1024 * 1024, localBinDir }
+  );
+
+  return stdout
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const item = JSON.parse(line);
+      const videoId = item.id;
+      return {
+        videoId,
+        url: item.webpage_url || item.url || `https://www.youtube.com/watch?v=${videoId}`,
+        title: item.title || 'Untitled',
+        timestamp: item.duration_string || formatDuration(item.duration),
+        views: Number(item.view_count || 0),
+        thumbnail:
+          item.thumbnail ||
+          (Array.isArray(item.thumbnails) && item.thumbnails.at(-1)?.url) ||
+          `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+        author: {
+          name: item.uploader || item.channel || 'YouTube'
+        }
+      };
+    });
+}
+
+export async function extractPlaylist(playlistUrl, limit = 10, { localBinDir = null } = {}) {
+  const { stdout } = await runYtDlp(
+    ['--flat-playlist', '--playlist-end', String(limit), '--dump-json', '--no-warnings', playlistUrl],
+    { timeout: 45_000, maxBuffer: 10 * 1024 * 1024, localBinDir }
+  );
+
+  return stdout
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const item = JSON.parse(line);
+      const videoId = item.id;
+      return {
+        url: item.webpage_url || item.url || `https://www.youtube.com/watch?v=${videoId}`,
+        title: item.title || videoId || 'Untitled',
+        uploader: item.uploader || item.channel || 'YouTube'
+      };
+    });
+}
+
+export async function resolveYouTubeTarget(queryOrTarget, { localBinDir = null } = {}) {
+  if (queryOrTarget && typeof queryOrTarget === 'object' && queryOrTarget.url) {
+    return {
+      url: queryOrTarget.url,
+      title: queryOrTarget.title || queryOrTarget.url,
+      uploader: queryOrTarget.uploader || 'YouTube'
+    };
+  }
+
+  const query = String(queryOrTarget || '').trim();
+  const isLink = /youtube\.com|youtu\.be/i.test(query);
+
+  if (isLink) {
+    const cleanUrl = query.split(/\s+/)[0];
+    let title = cleanUrl;
+    let uploader = 'YouTube';
+    try {
+      const { stdout } = await runYtDlp(
+        ['--no-playlist', '--no-warnings', '--print', '%(title)s|||%(uploader)s', cleanUrl],
+        { timeout: 25_000, localBinDir }
+      );
+      const [rawTitle, rawUploader] = stdout.trim().split('|||');
+      if (rawTitle && rawTitle !== 'NA') title = rawTitle.slice(0, 140);
+      if (rawUploader && rawUploader !== 'NA') uploader = rawUploader;
+    } catch {
+      // Gunakan fallback URL jika metadata gagal diambil
+    }
+    return { url: cleanUrl, title, uploader };
+  }
+
+  const results = await searchYouTube(query, 1, { localBinDir });
+  if (!results.length) {
+    throw new Error('Video atau musik tidak ditemukan.');
+  }
+
+  return {
+    url: results[0].url,
+    title: results[0].title,
+    uploader: results[0].author?.name || 'YouTube'
+  };
+}
+
+export async function getInfo(queryOrTarget, options = {}) {
+  const { url } = await resolveYouTubeTarget(queryOrTarget, options);
+  return probeYouTubeInfo(url, options);
+}
+
+export async function downloadVideo(
+  queryOrTarget,
+  {
+    preferRawMaster = false,
+    maxHeight = 1080,
+    outputDir = DEFAULT_TEMP_DIR,
+    autoCleanupMs = DEFAULT_CACHE_TTL_MS,
+    localBinDir = null
+  } = {}
+) {
+  const targetDir = ensureDir(outputDir);
+  if (autoCleanupMs > 0) cleanupExpiredFiles(targetDir, autoCleanupMs);
+
+  const { url, title, uploader } = await resolveYouTubeTarget(queryOrTarget, { localBinDir });
+  const cacheId = generateTimestampId();
+  const filePath = path.join(targetDir, `${cacheId}${preferRawMaster ? '_raw' : ''}.mp4`);
+
+  // Prioritaskan avc1 (H.264) + m4a (AAC) biar langsung isWaReady tanpa re-encode FFmpeg
+  const formatSelector = preferRawMaster
+    ? 'bestvideo+bestaudio/best'
+    : `bestvideo[height<=${maxHeight}][vcodec^=avc1][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=${maxHeight}][ext=mp4]+bestaudio[ext=m4a]/best[height<=${maxHeight}][ext=mp4]/bestvideo[height<=${maxHeight}]+bestaudio/best`;
+
+  await runYtDlp(
+    ['--no-playlist', '--no-warnings', '-f', formatSelector, '--merge-output-format', 'mp4', '-o', filePath, url],
+    { timeout: 120_000, needFfmpeg: true, localBinDir }
+  );
+
+  if (!fs.existsSync(filePath)) {
+    throw new Error('Berkas video gagal dihasilkan oleh yt-dlp.');
+  }
+
+  const videoInfo = await probeVideoInfo(filePath, { localBinDir });
+  const fileSizeMB = fs.statSync(filePath).size / (1024 * 1024);
+  const minDim = Math.min(videoInfo.width, videoInfo.height);
+  const needsMovOption =
+    !preferRawMaster && (fileSizeMB >= RAW_MOV_SIZE_THRESHOLD_MB || (minDim >= 1080 && fileSizeMB >= 15));
+
+  if (autoCleanupMs > 0) {
+    setTimeout(() => removeFileSafe(filePath), autoCleanupMs).unref();
+  }
+
+  return {
+    filePath,
+    cacheId,
+    title,
+    uploader,
+    url,
+    width: videoInfo.width,
+    height: videoInfo.height,
+    vcodec: videoInfo.vcodec,
+    acodec: videoInfo.acodec,
+    isWaReady: videoInfo.isWaReady,
+    fileSizeMB,
+    isRawMaster: preferRawMaster,
+    needsMovOption,
+    cleanup: () => removeFileSafe(filePath)
+  };
+}
+
+export async function downloadAudio(
+  queryOrTarget,
+  {
+    quality = '0',
+    outputDir = DEFAULT_TEMP_DIR,
+    embedMetadata = true,
+    localBinDir = null
+  } = {}
+) {
+  const targetDir = ensureDir(outputDir);
+  const { url, title, uploader } = await resolveYouTubeTarget(queryOrTarget, { localBinDir });
+  const meta = resolveTrackMetadata(title, uploader);
+  const baseFileName = sanitizeMediaFilename(`${meta.title} - ${meta.artist}`, 'YouTube_Audio');
+
+  const cacheId = generateTimestampId();
+  const filePath = path.join(targetDir, `${cacheId}.mp3`);
+
+  const args = [
+    '--no-playlist',
+    '--no-warnings',
+    '-x',
+    '--audio-format',
+    'mp3',
+    '--audio-quality',
+    String(quality)
+  ];
+
+  if (embedMetadata) {
+    const safeId3Title = meta.title.replace(/"/g, '');
+    const safeId3Artist = meta.artist.replace(/"/g, '');
+    args.push(
+      '--postprocessor-args',
+      `ExtractAudio:-metadata title="${safeId3Title}" -metadata artist="${safeId3Artist}"`
+    );
+  }
+
+  args.push('-o', filePath, url);
+
+  await runYtDlp(args, { timeout: 120_000, needFfmpeg: true, localBinDir });
+
+  if (!fs.existsSync(filePath)) {
+    throw new Error('Berkas audio gagal dihasilkan oleh yt-dlp.');
+  }
+
+  return {
+    filePath,
+    fileName: `${baseFileName}.mp3`,
+    baseFileName,
+    cacheId,
+    title: meta.title,
+    artist: meta.artist,
+    rawTitle: title,
+    uploader,
+    url,
+    cleanup: () => removeFileSafe(filePath)
+  };
+}

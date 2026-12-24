@@ -1,0 +1,37 @@
+{
+  "name": "wolfie-ytdlpkit",
+  "version": "1.0.0",
+  "description": "Zero-bloat yt-dlp toolkit for Node.js bots, Linux CLI, and Windows.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "bin": {
+    "ytw": "./bin/cli.js"
+  },
+  "files": [
+    "src",
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node ./bin/cli.js"
+  },
+  "keywords": [
+    "yt-dlp",
+    "youtube",
+    "yt-downloader",
+    "youtube-downloader",
+    "downloader",
+    "ffmpeg",
+    "baileys",
+    "cli"
+  ],
+  "author": "The_Flynner's (afh21-21)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
