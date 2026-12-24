@@ -64,6 +64,43 @@ npm install wolfie-ytdlpkit
 
 ```
 
+## How It Works
+
+**Wolfie-ytdlpkit** acts as a lightweight, zero-dependency orchestration layer on top of `yt-dlp`, `ffmpeg`, and `ffprobe`—built entirely with native Node.js modules (`node:*`).
+
+```text
+Node.js Bot / CLI (`ytw`) / Local Web UI (`server.js`)
+                        │
+                        ▼
+               src/wolfie-core.js
+       (Orchestrates search, metadata & downloads)
+        │               │               │
+        ▼               ▼               ▼
+src/wolfie-detect.js  src/wolfie-probe.js  src/wolfie-metadata.js
+ (Auto-locate bins)   (Codec & size check)  (Clean titles & ID3)
+        │
+        ▼
+src/wolfie-runner.js
+ (Safe `execFile` wrapper — no shell injection)
+        │
+        ▼
+Output: File Path (`./temp/`) • JSON Metadata • HTTP Stream
+```
+
+* Binary Auto-Detection (wolfie-detect.js): Automatically locates yt-dlp, ffmpeg, and ffprobe in your system PATH (Linux/Windows) or a local ./bin/ directory for portable setups.
+
+* Safe Process Execution (wolfie-runner.js): Runs media binaries via Node's execFile with strict argument arrays—preventing command injection and buffering issues caused by special characters in video titles.
+
+* Smart Media Analysis (wolfie-probe.js):
+
+* Inspects available streams before downloading, estimating file sizes from bitrate (tbr/abr) and duration when YouTube omits filesize.
+
+* Checks downloaded video codecs (h264, yuv420p, aac) via ffprobe and exposes an isWaReady flag so WhatsApp bots can skip unnecessary FFmpeg re-encoding.
+
+* Metadata & Clean Filenames (wolfie-metadata.js): Strips OS-illegal characters and noisy tags (e.g., (Official Video), VEVO, - Topic), splits artist and title, and embeds ID3 metadata into MP3 outputs.
+
+* Local Temp Management (wolfie-utils.js): Stores temporary downloads inside a self-contained ./temp/ directory with automatic TTL-based cleanup so your system temp stays uncluttered.
+
 ### As a Global CLI (Linux / Terminal)
 
 ```bash

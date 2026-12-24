@@ -14,7 +14,6 @@ export async function runYtDlp(args, options = {}) {
 
   const { ytdlp, ffmpeg } = await requireBinaries({ needFfmpeg, localBinDir });
 
-  // Jika ffmpeg ditemukan di folder lokal (portable Windows), arahkan yt-dlp ke sana
   const finalArgs = [...args];
   if (ffmpeg && needFfmpeg && !finalArgs.includes('--ffmpeg-location')) {
     finalArgs.unshift('--ffmpeg-location', ffmpeg);

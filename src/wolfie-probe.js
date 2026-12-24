@@ -2,6 +2,18 @@ import { runYtDlp, runFfprobe } from './wolfie-runner.js';
 
 const DEFAULT_RAW_MOV_THRESHOLD_MB = 18;
 
+function estimateBytes(format, durationSec) {
+  const direct = Number(format?.filesize || format?.filesize_approx || 0);
+  if (direct > 0) return direct;
+
+  const tbrKbps = Number(format?.tbr || format?.abr || 0);
+  if (tbrKbps > 0 && durationSec > 0) {
+    return ((tbrKbps * 1000) / 8) * durationSec;
+  }
+
+  return 0;
+}
+
 export async function probeVideoInfo(filePath, { localBinDir = null } = {}) {
   const fallback = {
     width: 1280,
@@ -63,17 +75,16 @@ export async function probeYouTubeInfo(
   );
 
   const info = JSON.parse(stdout);
+  const durationSec = Number(info.duration || 0);
   const formats = Array.isArray(info.formats) ? info.formats : [];
 
   const videoFormats = formats.filter((f) => f.vcodec && f.vcodec !== 'none' && f.width && f.height);
   const audioFormats = formats.filter((f) => f.acodec && f.acodec !== 'none' && (!f.vcodec || f.vcodec === 'none'));
 
-  // Stream video mentah tertinggi (bisa 1080p60/2K/4K/8K)
   const bestRawVideo = [...videoFormats].sort(
     (a, b) => Math.min(b.width, b.height) - Math.min(a.width, a.height) || (b.tbr || 0) - (a.tbr || 0)
   )[0];
 
-  // Stream video MP4 standar <= 1080p untuk inline player / WhatsApp
   const bestMp4Video =
     [...videoFormats]
       .filter((f) => Math.min(f.width, f.height) <= 1080)
@@ -82,10 +93,10 @@ export async function probeYouTubeInfo(
       )[0] || bestRawVideo;
 
   const bestAudio = [...audioFormats].sort((a, b) => (b.abr || b.tbr || 0) - (a.abr || a.tbr || 0))[0];
-  const audioBytes = Number(bestAudio?.filesize || bestAudio?.filesize_approx || 0);
+  const audioBytes = estimateBytes(bestAudio, durationSec);
 
-  const rawVideoBytes = Number(bestRawVideo?.filesize || bestRawVideo?.filesize_approx || 0);
-  const mp4VideoBytes = Number(bestMp4Video?.filesize || bestMp4Video?.filesize_approx || 0);
+  const rawVideoBytes = estimateBytes(bestRawVideo, durationSec);
+  const mp4VideoBytes = estimateBytes(bestMp4Video, durationSec);
 
   const rawTotalMB = rawVideoBytes > 0 ? (rawVideoBytes + audioBytes) / (1024 * 1024) : 0;
   const mp4TotalMB = mp4VideoBytes > 0 ? (mp4VideoBytes + audioBytes) / (1024 * 1024) : rawTotalMB;
@@ -106,7 +117,7 @@ export async function probeYouTubeInfo(
     mediaKind: 'Video',
     title: (info.title || 'Untitled').slice(0, 140),
     uploader: info.uploader || info.channel || 'YouTube',
-    durationSec: Number(info.duration || 0),
+    durationSec,
     url: info.webpage_url || url,
     mp4Spec: {
       width: mp4W,

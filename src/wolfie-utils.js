@@ -17,7 +17,6 @@ export function removeFileSafe(filePath) {
       fs.unlinkSync(filePath);
     }
   } catch {
-    // Abaikan jika file sudah terhapus atau terkunci OS
   }
 }
 
@@ -43,7 +42,6 @@ export function cleanupExpiredFiles(dirPath = DEFAULT_TEMP_DIR, ttlMs = 10 * 60 
       }
     }
   } catch {
-    // Abaikan error permission / file sementara
   }
 }
 

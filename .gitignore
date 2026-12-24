@@ -1,0 +1,15 @@
+temp/
+
+*.mp3
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.m4a
+*.part
+*.ytdl
+
+node_modules/
+npm-debug.log*
+.env
+.DS_Store

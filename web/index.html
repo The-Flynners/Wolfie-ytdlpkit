@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>⌬ Wolfie-ytdlpkit</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #171a23;
+      --border: #262b38;
+      --text: #e6e9f2;
+      --muted: #8b93a7;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --btn: #222736;
+      --btn-hover: #2d3448;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .container {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+    }
+    h1 { margin: 0 0 6px; font-size: 1.5rem; letter-spacing: -0.02em; }
+    .subtitle { margin: 0 0 22px; color: var(--muted); font-size: 0.9rem; }
+    .input-row { display: flex; gap: 10px; }
+    input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--btn);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: 0.15s ease;
+    }
+    button:hover:not(:disabled) { background: var(--btn-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .status {
+      margin-top: 16px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      min-height: 20px;
+    }
+    .status.error { color: #f87171; }
+    .status.ok { color: #4ade80; }
+    .info-card {
+      display: none;
+      margin-top: 20px;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .info-card.show { display: block; }
+    .info-title { font-weight: 700; margin-bottom: 6px; line-height: 1.4; }
+    .info-meta { color: var(--muted); font-size: 0.85rem; margin-bottom: 14px; }
+    .spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 0.82rem;
+    }
+    .spec-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .spec-box span { display: block; color: var(--muted); margin-bottom: 3px; }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>⌬ Wolfie-ytdlpkit ⌬</h1>
+    <p class="subtitle">Zero-bloat YouTube downloader — paste a link, click a button, done.</p>
+
+    <div class="input-row">
+      <input id="urlInput" type="text" placeholder="Paste a YouTube link or enter a song title..." />
+      <button id="checkBtn" class="btn-primary">Search</button>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <div id="infoCard" class="info-card">
+      <div id="infoTitle" class="info-title"></div>
+      <div id="infoMeta" class="info-meta"></div>
+
+      <div class="spec-grid">
+        <div class="spec-box">
+          <span>MP4 Standard</span>
+          <strong id="mp4Spec">-</strong>
+        </div>
+        <div class="spec-box">
+          <span>RAW Master</span>
+          <strong id="rawSpec">-</strong>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button data-mode="mp3">🎵 Download MP3</button>
+        <button data-mode="mp4" data-height="720">🎬 MP4 720p</button>
+        <button data-mode="mp4" data-height="1080">📺 MP4 1080p</button>
+        <button data-mode="raw" class="btn-primary">🎞️ RAW Master</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const urlInput = document.getElementById('urlInput');
+    const checkBtn = document.getElementById('checkBtn');
+    const statusEl = document.getElementById('status');
+    const infoCard = document.getElementById('infoCard');
+    const infoTitle = document.getElementById('infoTitle');
+    const infoMeta = document.getElementById('infoMeta');
+    const mp4Spec = document.getElementById('mp4Spec');
+    const rawSpec = document.getElementById('rawSpec');
+    let currentUrl = '';
+
+    const fmtSize = (mb) => (mb > 0 ? `~${mb.toFixed(1)} MB` : 'Auto / Stream');
+
+    function setStatus(msg, type = '') {
+      statusEl.textContent = msg;
+      statusEl.className = `status ${type}`;
+    }
+
+    function setButtonsDisabled(disabled) {
+      checkBtn.disabled = disabled;
+      document.querySelectorAll('.actions button').forEach((b) => (b.disabled = disabled));
+    }
+
+    async function fetchInfo() {
+      const val = urlInput.value.trim();
+      if (!val) return setStatus('Please enter a URL or song title first.', 'error');
+
+      setButtonsDisabled(true);
+      infoCard.classList.remove('show');
+      setStatus('Fetching video info...');
+
+      try {
+        const res = await fetch(`/api/info?url=${encodeURIComponent(val)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to fetch video info.');
+
+        currentUrl = data.url;
+        infoTitle.textContent = data.title;
+        infoMeta.textContent = `${data.uploader} • ${data.durationText}`;
+        mp4Spec.textContent = `${data.mp4Spec.width}x${data.mp4Spec.height} (${fmtSize(data.mp4Spec.sizeMB)})`;
+        rawSpec.textContent = `${data.rawSpec.width}x${data.rawSpec.height} (${fmtSize(data.rawSpec.sizeMB)})`;
+        infoCard.classList.add('show');
+        setStatus('Ready to download! Choose a format below.', 'ok');
+      } catch (err) {
+        setStatus(err.message, 'error');
+      } finally {
+        setButtonsDisabled(false);
+      }
+    }
+
+    async function startDownload(mode, maxHeight = 1080) {
+      if (!currentUrl) return;
+      setButtonsDisabled(true);
+      setStatus(`Processing download (${mode.toUpperCase()})... Please wait.`);
+
+      try {
+        const res = await fetch('/api/download', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: currentUrl, mode, maxHeight })
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || 'Download failed.');
+        }
+
+        const disposition = res.headers.get('Content-Disposition') || '';
+        const match = disposition.match(/filename="([^"]+)"/);
+        const fileName = match ? decodeURIComponent(match[1]) : `wolfie_download.${mode === 'mp3' ? 'mp3' : 'mp4'}`;
+
+        const blob = await res.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(a.href);
+
+        setStatus(`Done! "${fileName}" has been downloaded.`, 'ok');
+      } catch (err) {
+        setStatus(err.message, 'error');
+      } finally {
+        setButtonsDisabled(false);
+      }
+    }
+
+    checkBtn.addEventListener('click', fetchInfo);
+    urlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') fetchInfo();
+    });
+    document.querySelectorAll('.actions button').forEach((btn) => {
+      btn.addEventListener('click', () => startDownload(btn.dataset.mode, Number(btn.dataset.height) || 1080));
+    });
+  </script>
+</body>
+</html>

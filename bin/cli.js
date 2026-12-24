@@ -18,6 +18,7 @@ const { values, positionals } = parseArgs({
 });
 
 const target = positionals.join(' ').trim();
+const formatSize = (mb) => (mb > 0 ? `~${mb.toFixed(1)} MB` : 'Auto / Stream');
 
 function showHelp() {
   console.log(`
@@ -27,17 +28,17 @@ Usage:
   ytw <url|query> [options]
 
 Options:
-  -i, --info              Tampilkan info & perbandingan MP4 vs RAW
-  -a, --mp3               Unduh audio sebagai MP3
-  -q, --quality <0-9>     Kualitas MP3 (default: 0 / terbaik)
-  -v, --video <height>    Unduh video MP4 (contoh: 720, 1080)
-  -r, --raw               Unduh kualitas RAW master (bestvideo+bestaudio)
-  -o, --output <dir>      Folder tujuan (default: folder saat ini)
-  -h, --help              Tampilkan bantuan ini
+  -i, --info              Show info & MP4 vs RAW comparison
+  -a, --mp3               Download audio as MP3
+  -q, --quality <0-9>     MP3 quality (default: 0 / best)
+  -v, --video <height>    Download MP4 video (e.g. 720, 1080)
+  -r, --raw               Download RAW master quality (bestvideo+bestaudio)
+  -o, --output <dir>      Output directory (default: current directory)
+  -h, --help              Show this help message
 
 Examples:
   ytw "https://www.youtube.com/watch?v=VIDEO_ID" --info
-  ytw "judul lagu" --mp3
+  ytw "song title" --mp3
   ytw "https://www.youtube.com/watch?v=VIDEO_ID" --video 720
   ytw "https://www.youtube.com/watch?v=VIDEO_ID" --raw
 `);
@@ -56,8 +57,8 @@ async function main() {
     console.log(`\nTitle    : ${info.title}`);
     console.log(`Channel  : ${info.uploader}`);
     console.log(`Duration : ${formatDuration(info.durationSec)}`);
-    console.log(`MP4 Spec : ${info.mp4Spec.width}x${info.mp4Spec.height} (~${info.mp4Spec.sizeMB.toFixed(1)} MB)`);
-    console.log(`RAW Spec : ${info.rawSpec.width}x${info.rawSpec.height} (~${info.rawSpec.sizeMB.toFixed(1)} MB)`);
+    console.log(`MP4 Spec : ${info.mp4Spec.width}x${info.mp4Spec.height} (${formatSize(info.mp4Spec.sizeMB)})`);
+    console.log(`RAW Spec : ${info.rawSpec.width}x${info.rawSpec.height} (${formatSize(info.rawSpec.sizeMB)})`);
     console.log(`URL      : ${info.url}\n`);
     return;
   }
@@ -79,7 +80,7 @@ async function main() {
     preferRawMaster: values.raw,
     maxHeight,
     outputDir,
-    autoCleanupMs: 0 // Jangan auto-delete saat dipakai via CLI
+    autoCleanupMs: 0
   });
 
   console.log(`Done: ${res.filePath}`);

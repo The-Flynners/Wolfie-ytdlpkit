@@ -9,7 +9,6 @@ const isWindows = process.platform === 'win32';
 async function findBinary(name, fallbackDirs = []) {
   const exeName = isWindows && !name.endsWith('.exe') ? `${name}.exe` : name;
 
-  // 1. Cek folder lokal / portable terlebih dahulu
   for (const dir of fallbackDirs) {
     const localPath = path.join(dir, exeName);
     if (fs.existsSync(localPath)) {
@@ -17,7 +16,6 @@ async function findBinary(name, fallbackDirs = []) {
     }
   }
 
-  // 2. Cek sistem PATH via `which` (Linux/macOS) atau `where` (Windows)
   try {
     const lookupCmd = isWindows ? 'where' : 'which';
     const { stdout } = await execFileAsync(lookupCmd, [exeName], { timeout: 5_000 });
@@ -27,9 +25,7 @@ async function findBinary(name, fallbackDirs = []) {
       .find(Boolean);
 
     if (firstMatch) return firstMatch;
-  } catch {
-    // Biarkan lanjut ke return null
-  }
+  } catch {}
 
   return null;
 }
@@ -55,24 +51,24 @@ export async function requireBinaries({ needFfmpeg = false, needFfprobe = false,
   if (!bins.ytdlp) {
     throw new Error(
       isWindows
-        ? 'Binary yt-dlp.exe tidak ditemukan di PATH maupun folder ./bin/.'
-        : 'Binary yt-dlp tidak ditemukan. Install via package manager (contoh Arch Linux: sudo pacman -S yt-dlp).'
+        ? 'yt-dlp.exe not found in PATH or ./bin/.'
+        : 'yt-dlp binary not found. Install it via your package manager (e.g. Arch Linux: sudo pacman -S yt-dlp).'
     );
   }
 
   if (needFfmpeg && !bins.ffmpeg) {
     throw new Error(
       isWindows
-        ? 'Binary ffmpeg.exe tidak ditemukan di PATH maupun folder ./bin/.'
-        : 'Binary ffmpeg tidak ditemukan. Install via package manager (contoh Arch Linux: sudo pacman -S ffmpeg).'
+        ? 'ffmpeg.exe not found in PATH or ./bin/.'
+        : 'ffmpeg binary not found. Install it via your package manager (e.g. Arch Linux: sudo pacman -S ffmpeg).'
     );
   }
 
   if (needFfprobe && !bins.ffprobe) {
     throw new Error(
       isWindows
-        ? 'Binary ffprobe.exe tidak ditemukan di PATH maupun folder ./bin/.'
-        : 'Binary ffprobe tidak ditemukan (biasanya sudah satu paket dengan ffmpeg).'
+        ? 'ffprobe.exe not found in PATH or ./bin/.'
+        : 'ffprobe binary not found (usually bundled with ffmpeg).'
     );
   }
 

@@ -9,7 +9,7 @@ import {
   removeFileSafe,
   generateTimestampId,
   cleanupExpiredFiles
-} from './utils.js';
+} from './wolfie-utils.js';
 
 const DEFAULT_CACHE_TTL_MS = 10 * 60 * 1000;
 const RAW_MOV_SIZE_THRESHOLD_MB = 18;
@@ -89,15 +89,13 @@ export async function resolveYouTubeTarget(queryOrTarget, { localBinDir = null }
       const [rawTitle, rawUploader] = stdout.trim().split('|||');
       if (rawTitle && rawTitle !== 'NA') title = rawTitle.slice(0, 140);
       if (rawUploader && rawUploader !== 'NA') uploader = rawUploader;
-    } catch {
-      // Gunakan fallback URL jika metadata gagal diambil
-    }
+    } catch {}
     return { url: cleanUrl, title, uploader };
   }
 
   const results = await searchYouTube(query, 1, { localBinDir });
   if (!results.length) {
-    throw new Error('Video atau musik tidak ditemukan.');
+    throw new Error('Video or audio track not found.');
   }
 
   return {
@@ -129,7 +127,6 @@ export async function downloadVideo(
   const cacheId = generateTimestampId();
   const filePath = path.join(targetDir, `${cacheId}${preferRawMaster ? '_raw' : ''}.mp4`);
 
-  // Prioritaskan avc1 (H.264) + m4a (AAC) biar langsung isWaReady tanpa re-encode FFmpeg
   const formatSelector = preferRawMaster
     ? 'bestvideo+bestaudio/best'
     : `bestvideo[height<=${maxHeight}][vcodec^=avc1][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=${maxHeight}][ext=mp4]+bestaudio[ext=m4a]/best[height<=${maxHeight}][ext=mp4]/bestvideo[height<=${maxHeight}]+bestaudio/best`;
@@ -140,7 +137,7 @@ export async function downloadVideo(
   );
 
   if (!fs.existsSync(filePath)) {
-    throw new Error('Berkas video gagal dihasilkan oleh yt-dlp.');
+    throw new Error('yt-dlp failed to generate the video file.');
   }
 
   const videoInfo = await probeVideoInfo(filePath, { localBinDir });
@@ -212,7 +209,7 @@ export async function downloadAudio(
   await runYtDlp(args, { timeout: 120_000, needFfmpeg: true, localBinDir });
 
   if (!fs.existsSync(filePath)) {
-    throw new Error('Berkas audio gagal dihasilkan oleh yt-dlp.');
+    throw new Error('yt-dlp failed to generate the audio file.');
   }
 
   return {
