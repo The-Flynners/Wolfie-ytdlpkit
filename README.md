@@ -132,6 +132,6 @@ Wolfie-ytdlpkit/
 
 ## License & Credits
 
-* Created by **[The_Flynner's (`afh21-21`)](https://www.google.com/url?sa=E&source=gmail&q=https://github.com/afh21-21)**.
+* Created by **[The_Flynner's (`afh21-21`)](https://github.com/afh21-21)**.
 * Powered by **[yt-dlp](https://github.com/yt-dlp/yt-dlp)** (Unlicense) and **[FFmpeg](https://ffmpeg.org/)**.
 * Licensed under the **MIT License**.
