@@ -8,7 +8,7 @@
     ".": "./src/index.js"
   },
   "bin": {
-    "ytw": "./bin/cli.js"
+    "ytw": "bin/cli.js"
   },
   "files": [
     "src",
