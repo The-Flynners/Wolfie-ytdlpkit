@@ -126,11 +126,6 @@ Wolfie-ytdlpkit/
 └── README.md
 
 ```
-<div>
-<img src="./assets/banner-top.png" alt="Wolfie-ytdlpkit Banner" width="100%" />
-</div>
----
-
 ## License & Credits
 
 * Created by **[The_Flynner's (`afh21-21`)](https://github.com/afh21-21)**.
