@@ -41,7 +41,7 @@
 
 <div align="center">
   <!-- Secondary Banner (replace with your custom design later) -->
-  <img src="./assets/banner-top.png" alt="Wolfie-ytdlpkit Usage Banner" width="100%" />
+ <img src="./assets/banner-top.png" alt="Wolfie-ytdlpkit Banner" width="100%" />
 </div>
 
 ---
@@ -116,7 +116,6 @@ ytw <url> --video 720p
 Wolfie-ytdlpkit/
 ├── assets/
 │   ├── banner-top.png      # Main header banner
-│   └── banner-bottom.png   # Secondary banner
 ├── src/
 │   ├── index.js            # Public API (Node.js / Baileys)
 │   ├── runner.js           # yt-dlp spawn wrapper
@@ -127,7 +126,9 @@ Wolfie-ytdlpkit/
 └── README.md
 
 ```
-
+<div>
+<img src="./assets/banner-top.png" alt="Wolfie-ytdlpkit Banner" width="100%" />
+</div>
 ---
 
 ## License & Credits
