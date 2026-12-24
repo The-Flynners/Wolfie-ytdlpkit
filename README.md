@@ -41,7 +41,6 @@
 
 <div align="center">
   <!-- Secondary Banner (replace with your custom design later) -->
- <img src="./assets/banner-top.png" alt="Wolfie-ytdlpkit Banner" width="100%" />
 </div>
 
 ---
