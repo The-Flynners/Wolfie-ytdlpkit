@@ -73,7 +73,7 @@ Make sure `yt-dlp` and `ffmpeg` are installed and available in your system `PATH
 
 **As a Library (Node.js / Baileys Bot):**
 ```bash
-npm install wolfie-ytdlpkit
+npm install @the-flynners/wolfie-ytdlpkit
 
 ```
 
@@ -201,7 +201,7 @@ pip install -U yt-dlp
 termux-setup-storage
 
 # Install globally via npm
-npm install -g wolfie-ytdlpkit
+npm install -g @the-flynners/wolfie-ytdlpkit
 
 ```
 

@@ -1,5 +1,5 @@
 {
-  "name": "wolfie-ytdlpkit",
+  "name": "@the-flynners/wolfie-ytdlpkit",
   "version": "1.0.3",
   "description": "Zero-bloat yt-dlp toolkit for Node.js bots, Linux CLI, and Windows.",
   "type": "module",
