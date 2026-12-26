@@ -1,7 +1,7 @@
 {
   "name": "@the-flynners/wolfie-ytdlpkit",
   "version": "1.0.3",
-  "description": "Zero-bloat yt-dlp toolkit for Node.js bots, Linux CLI, and Windows.",
+  "description": "Zero-bloat yt-dlp tools for Node.js bots, Linux CLI, and Windows.",
   "type": "module",
   "main": "./src/index.js",
   "exports": {
@@ -16,8 +16,18 @@
     "README.md",
     "LICENSE"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/the-flynners/Wolfie-ytdlpkit.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
-    "start": "node ./bin/cli.js"
+    "start": "node ./bin/cli.js",
+    "publish:npm": "npm publish --registry=https://registry.npmjs.org/ --access public",
+    "publish:gh": "npm publish --registry=https://npm.pkg.github.com/",
+    "publish:all": "npm run publish:npm && npm run publish:gh"
   },
   "keywords": [
     "yt-dlp",
