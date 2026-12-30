@@ -18,7 +18,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/the-flynners/Wolfie-ytdlpkit.git"
+    "url": "git+https://github.com/The-Flynners/Wolfie-ytdlpkit.git"
   },
   "publishConfig": {
     "access": "public",
