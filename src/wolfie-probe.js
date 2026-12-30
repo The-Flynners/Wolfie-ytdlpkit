@@ -1,6 +1,7 @@
 import { runYtDlp, runFfprobe } from './wolfie-runner.js';
 
 const DEFAULT_RAW_MOV_THRESHOLD_MB = 18;
+const STANDARD_HEIGHTS = [720, 1080, 1440, 2160, 4320];
 
 function estimateBytes(format, durationSec) {
   const direct = Number(format?.filesize || format?.filesize_approx || 0);
@@ -81,6 +82,17 @@ export async function probeYouTubeInfo(
   const videoFormats = formats.filter((f) => f.vcodec && f.vcodec !== 'none' && f.width && f.height);
   const audioFormats = formats.filter((f) => f.acodec && f.acodec !== 'none' && (!f.vcodec || f.vcodec === 'none'));
 
+  // Detect real available resolutions for dynamic UI buttons (720p up to 8K)
+  const detectedHeights = new Set(
+    videoFormats.map((f) => Math.min(Number(f.width) || 0, Number(f.height) || 0))
+  );
+  const availableHeights = STANDARD_HEIGHTS.filter((h) =>
+    [...detectedHeights].some((d) => d >= h - 40 && d <= h + 40)
+  );
+  if (!availableHeights.length && videoFormats.length) {
+    availableHeights.push(Math.min(Number(info.width) || 1280, Number(info.height) || 720));
+  }
+
   const bestRawVideo = [...videoFormats].sort(
     (a, b) => Math.min(b.width, b.height) - Math.min(a.width, a.height) || (b.tbr || 0) - (a.tbr || 0)
   )[0];
@@ -119,6 +131,7 @@ export async function probeYouTubeInfo(
     uploader: info.uploader || info.channel || 'YouTube',
     durationSec,
     url: info.webpage_url || url,
+    availableHeights,
     mp4Spec: {
       width: mp4W,
       height: mp4H,

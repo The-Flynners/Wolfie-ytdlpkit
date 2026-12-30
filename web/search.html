@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>⌬ Wolfie-ytdlpkit — Search & Batch</title>
+  <style>
+    :root {
+      --bg: #0f1117; --bg-elev: #151924; --card: #171a23; --border: #262b38;
+      --text: #e6e9f2; --muted: #8b93a7; --accent: #ef4444; --accent-hover: #dc2626;
+      --btn: #222736; --btn-hover: #2d3448; --ok: #4ade80; --err: #f87171;
+      --shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
+    }
+    [data-theme="light"] {
+      --bg: #f6f7fb; --bg-elev: #ffffff; --card: #ffffff; --border: #e2e6f0;
+      --text: #141824; --muted: #5c6478; --accent: #dc2626; --accent-hover: #b91c1c;
+      --btn: #eef1f7; --btn-hover: #e2e6f0; --ok: #16a34a; --err: #dc2626;
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
+    .navbar { background: var(--bg-elev); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .nav-inner { max-width: 980px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { font-weight: 800; font-size: 1.15rem; color: var(--text); text-decoration: none; }
+    .brand span { color: var(--accent); }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+    .nav-link, .theme-btn {
+      cursor: pointer; background: var(--btn); color: var(--text); border: 1px solid var(--border);
+      border-radius: 999px; padding: 7px 14px; font-size: 0.85rem; font-weight: 600; text-decoration: none;
+    }
+    .nav-link:hover, .theme-btn:hover { background: var(--btn-hover); }
+    main { flex: 1; max-width: 820px; width: 100%; margin: 0 auto; padding: 36px 20px; }
+    h1 { margin: 0 0 6px; font-size: 1.8rem; }
+    .subtitle { margin: 0 0 24px; color: var(--muted); font-size: 0.94rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-shadow: var(--shadow); margin-bottom: 24px; }
+    .search-shell { display: flex; gap: 8px; margin-bottom: 14px; }
+    .search-shell input, .batch-row input {
+      flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 10px 12px; font-size: 0.94rem; outline: none;
+    }
+    .search-shell input:focus, .batch-row input:focus { border-color: var(--accent); }
+    .btn-primary {
+      cursor: pointer; background: var(--accent); color: #fff; border: none; border-radius: 10px;
+      padding: 10px 18px; font-weight: 600; font-size: 0.9rem;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.86rem; color: var(--muted); }
+    .filters label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; background: var(--bg); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; }
+    .status { margin-top: 12px; font-size: 0.88rem; color: var(--muted); min-height: 20px; }
+    .status.ok { color: var(--ok); }
+    .status.error { color: var(--err); }
+    .results { display: grid; gap: 10px; margin-top: 16px; }
+    .result-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .result-info { min-width: 0; }
+    .result-title { font-weight: 600; font-size: 0.94rem; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .result-meta { font-size: 0.8rem; color: var(--muted); }
+    .batch-list { display: grid; gap: 8px; margin-bottom: 14px; }
+    .batch-row { display: flex; gap: 8px; align-items: center; }
+    .batch-num { width: 28px; text-align: center; font-size: 0.82rem; color: var(--muted); font-weight: 700; }
+    .btn-ghost { cursor: pointer; background: var(--btn); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 0.82rem; font-weight: 600; text-decoration: none; }
+    footer { background: var(--bg-elev); border-top: 1px solid var(--border); padding: 18px; text-align: center; color: var(--muted); font-size: 0.84rem; }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="/" class="brand">⌬ <span>WOLFIE</span>-YTDLPKIT</a>
+      <div class="nav-actions">
+        <a href="/" class="nav-link">Downloader</a>
+        <button id="themeToggle" class="theme-btn" type="button">🌙 Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <h1>Search & Batch Mode</h1>
+    <p class="subtitle">Filter YouTube search results or queue up to 10 tracks for batch MP3 download.</p>
+
+    <section class="card">
+      <h2 style="margin:0 0 12px;font-size:1.1rem;">Filtered Search</h2>
+      <div class="search-shell">
+        <input id="searchInput" type="text" placeholder="Search song title, artist, or video..." />
+        <button id="searchBtn" class="btn-primary" type="button">Search</button>
+      </div>
+      <div class="filters">
+        <label><input type="checkbox" value="official" /> Official</label>
+        <label><input type="checkbox" value="vevo" /> VEVO</label>
+        <label><input type="checkbox" value="topic" /> Topic (Audio)</label>
+        <label><input type="checkbox" value="lyrics" /> Lyrics</label>
+        <label><input type="checkbox" value="noShorts" /> No Shorts</label>
+      </div>
+      <div id="searchStatus" class="status"></div>
+      <div id="results" class="results"></div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin:0 0 6px;font-size:1.1rem;">Batch Audio Queue (Max 10)</h2>
+      <p style="margin:0 0 14px;color:var(--muted);font-size:0.85rem;">Type a URL or song title — the next row appears automatically as you fill each box.</p>
+      <div id="batchList" class="batch-list"></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <button id="batchBtn" class="btn-primary" type="button">Download Batch (MP3)</button>
+        <button id="clearBatchBtn" class="btn-ghost" type="button">Clear Queue</button>
+      </div>
+      <div id="batchStatus" class="status"></div>
+      <div id="batchLinks" class="results"></div>
+    </section>
+  </main>
+
+  <footer>© 2026 The_Flynner's • Powered by yt-dlp & FFmpeg</footer>
+
+  <script>
+    const root = document.documentElement;
+    const themeToggle = document.getElementById('themeToggle');
+    function applyTheme(t) {
+      root.setAttribute('data-theme', t);
+      localStorage.setItem('wolfie_theme', t);
+      themeToggle.textContent = t === 'light' ? '☀️ Light' : '🌙 Dark';
+    }
+    applyTheme(localStorage.getItem('wolfie_theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+    themeToggle.addEventListener('click', () => applyTheme(root.getAttribute('data-theme') === 'light' ? 'dark' : 'light'));
+
+    // Search
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const searchStatus = document.getElementById('searchStatus');
+    const resultsEl = document.getElementById('results');
+
+    async function runSearch() {
+      const q = searchInput.value.trim();
+      if (!q) return;
+      const filters = [...document.querySelectorAll('.filters input:checked')].map((el) => el.value);
+      searchStatus.textContent = 'Searching...';
+      searchStatus.className = 'status';
+      resultsEl.innerHTML = '';
+
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&limit=10&filters=${encodeURIComponent(filters.join(','))}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Search failed.');
+        if (!data.results.length) {
+          searchStatus.textContent = 'No results matched your filters.';
+          return;
+        }
+        searchStatus.textContent = `Found ${data.results.length} result(s).`;
+        searchStatus.className = 'status ok';
+        for (const item of data.results) {
+          const row = document.createElement('div');
+          row.className = 'result-item';
+          row.innerHTML = `
+            <div class="result-info">
+              <div class="result-title">${item.title}</div>
+              <div class="result-meta">${item.author?.name || 'YouTube'} • ${item.timestamp || '-'}</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button class="btn-ghost" type="button">+ Queue</button>
+              <a class="btn-ghost" href="/?url=${encodeURIComponent(item.url)}">Open</a>
+            </div>
+          `;
+          row.querySelector('button').addEventListener('click', () => addToBatch(item.url));
+          resultsEl.appendChild(row);
+        }
+      } catch (err) {
+        searchStatus.textContent = err.message;
+        searchStatus.className = 'status error';
+      }
+    }
+    searchBtn.addEventListener('click', runSearch);
+    searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(); });
+
+    // Auto-expanding Batch Input (Max 10)
+    const MAX_BATCH = 10;
+    const batchList = document.getElementById('batchList');
+    const batchBtn = document.getElementById('batchBtn');
+    const clearBatchBtn = document.getElementById('clearBatchBtn');
+    const batchStatus = document.getElementById('batchStatus');
+    const batchLinks = document.getElementById('batchLinks');
+
+    function createBatchRow(value = '') {
+      const idx = batchList.children.length + 1;
+      const row = document.createElement('div');
+      row.className = 'batch-row';
+      row.innerHTML = `<span class="batch-num">${idx}</span><input type="text" placeholder="URL or song title #${idx}..." value="${value.replace(/"/g, '"')}" />`;
+      const input = row.querySelector('input');
+      input.addEventListener('input', ensureTrailingRow);
+      batchList.appendChild(row);
+    }
+
+    function ensureTrailingRow() {
+      const rows = [...batchList.querySelectorAll('input')];
+      if (!rows.length) return createBatchRow();
+      const last = rows[rows.length - 1];
+      if (last.value.trim() && rows.length < MAX_BATCH) createBatchRow();
+    }
+
+    function addToBatch(value) {
+      const inputs = [...batchList.querySelectorAll('input')];
+      const empty = inputs.find((i) => !i.value.trim());
+      if (empty) {
+        empty.value = value;
+        ensureTrailingRow();
+      } else if (inputs.length < MAX_BATCH) {
+        createBatchRow(value);
+      }
+    }
+
+    clearBatchBtn.addEventListener('click', () => {
+      batchList.innerHTML = '';
+      batchLinks.innerHTML = '';
+      batchStatus.textContent = '';
+      createBatchRow();
+    });
+
+    batchBtn.addEventListener('click', async () => {
+      const items = [...batchList.querySelectorAll('input')].map((i) => i.value.trim()).filter(Boolean).slice(0, MAX_BATCH);
+      if (!items.length) {
+        batchStatus.textContent = 'Please add at least one item.';
+        batchStatus.className = 'status error';
+        return;
+      }
+      batchBtn.disabled = true;
+      batchStatus.textContent = `Preparing ${items.length} MP3 track(s)...`;
+      batchStatus.className = 'status';
+      batchLinks.innerHTML = '';
+
+      try {
+        const res = await fetch('/api/batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items, quality: '0' })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Batch failed.');
+
+        batchStatus.textContent = `Ready: ${data.downloads.length} succeeded, ${data.failed.length} failed.`;
+        batchStatus.className = 'status ok';
+        for (const dl of data.downloads) {
+          const item = document.createElement('div');
+          item.className = 'result-item';
+          item.innerHTML = `<div class="result-title">${dl.fileName}</div><a class="btn-primary" style="text-decoration:none;padding:7px 12px;font-size:0.82rem;" href="${dl.downloadUrl}">Save MP3</a>`;
+          batchLinks.appendChild(item);
+        }
+      } catch (err) {
+        batchStatus.textContent = err.message;
+        batchStatus.className = 'status error';
+      } finally {
+        batchBtn.disabled = false;
+      }
+    });
+
+    createBatchRow();
+  </script>
+</body>
+</html>

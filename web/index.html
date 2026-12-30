@@ -73,7 +73,12 @@
       text-decoration: none;
     }
     .brand span { color: var(--accent); }
-    .theme-btn {
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-link, .theme-btn {
       cursor: pointer;
       background: var(--btn);
       color: var(--text);
@@ -82,9 +87,10 @@
       padding: 7px 14px;
       font-size: 0.85rem;
       font-weight: 600;
+      text-decoration: none;
       transition: 0.15s ease;
     }
-    .theme-btn:hover { background: var(--btn-hover); }
+    .nav-link:hover, .theme-btn:hover { background: var(--btn-hover); }
 
     /* Main Layout */
     main { flex: 1; }
@@ -180,7 +186,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .spec-box {
       background: var(--bg);
@@ -191,18 +197,43 @@
     }
     .spec-box span { display: block; color: var(--muted); margin-bottom: 2px; }
 
+    /* Video Track Option Toggle */
+    .track-options {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      color: var(--text);
+      font-weight: 600;
+    }
+
     .actions {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      display: flex;
+      flex-wrap: wrap;
       gap: 10px;
     }
     .actions button {
+      flex: 1 1 140px;
       cursor: pointer;
       background: var(--btn);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 11px 10px;
+      padding: 11px 12px;
       font-size: 0.86rem;
       font-weight: 600;
       transition: 0.15s ease;
@@ -336,7 +367,6 @@
     @media (max-width: 720px) {
       .search-shell { flex-wrap: wrap; }
       .search-shell input { width: 100%; }
-      .actions { grid-template-columns: 1fr 1fr; }
       .steps { grid-template-columns: 1fr; }
       .spec-grid { grid-template-columns: 1fr; }
     }
@@ -346,14 +376,17 @@
   <header class="navbar">
     <div class="nav-inner">
       <a href="/" class="brand">⌬ <span>WOLFIE</span>-YTDLPKIT</a>
-      <button id="themeToggle" class="theme-btn" type="button" aria-label="Toggle theme">🌙 Dark</button>
+      <div class="nav-actions">
+        <a href="/search" class="nav-link">Search & Batch</a>
+        <button id="themeToggle" class="theme-btn" type="button" aria-label="Toggle theme">🌙 Dark</button>
+      </div>
     </div>
   </header>
 
   <main>
     <section class="hero">
       <h1>YouTube Downloader</h1>
-      <p>Zero-bloat MP3, MP4 & RAW Master downloader — direct browser pop-up with 10-minute auto-cleanup.</p>
+      <p>Zero-bloat MP3 & dynamic MP4 downloader (up to 8K when available) with 10-minute auto-cleanup.</p>
 
       <div class="search-shell">
         <input id="urlInput" type="text" placeholder="Paste YouTube URL or search a song title..." autocomplete="off" />
@@ -370,21 +403,25 @@
 
         <div class="spec-grid">
           <div class="spec-box">
-            <span>MP4 Standard</span>
+            <span>MP4 Standard (up to 1080p)</span>
             <strong id="mp4Spec">-</strong>
           </div>
           <div class="spec-box">
-            <span>RAW Master</span>
+            <span>Highest Available Source</span>
             <strong id="rawSpec">-</strong>
           </div>
         </div>
 
-        <div class="actions">
-          <button type="button" data-mode="mp3">🎵 MP3 Audio</button>
-          <button type="button" data-mode="mp4" data-height="720">🎬 MP4 720p</button>
-          <button type="button" data-mode="mp4" data-height="1080">📺 MP4 1080p</button>
-          <button type="button" data-mode="raw" class="btn-raw">🎞️ RAW Master</button>
+        <div class="track-options">
+          <span>Choose a format below (high-res buttons only appear if supported):</span>
+          <label class="toggle-label">
+            <input id="noAudioToggle" type="checkbox" />
+            Video Only (No Audio)
+          </label>
         </div>
+
+        <!-- Buttons are rendered dynamically from data.availableHeights -->
+        <div id="actionsGrid" class="actions"></div>
 
         <div id="ttlBox" class="ttl-box">
           <div>
@@ -401,11 +438,11 @@
       <div class="steps">
         <div class="step-card">
           <h3><span class="step-num">1</span>Find Media</h3>
-          <p>Copy any YouTube video/music link, or simply type a song title directly into the search box.</p>
+          <p>Paste any YouTube URL here, or switch to <strong>Search & Batch</strong> for filtered search and multi-track queues.</p>
         </div>
         <div class="step-card">
           <h3><span class="step-num">2</span>Pick Format</h3>
-          <p>Review the estimated MP4 vs RAW Master resolution and file size, then click your desired format.</p>
+          <p>Resolution buttons adapt automatically (720p, 1080p, 2K, 4K, 8K) with an optional Video Only (No Audio) toggle.</p>
         </div>
         <div class="step-card">
           <h3><span class="step-num">3</span>Auto Pop-Up Save</h3>
@@ -418,15 +455,15 @@
       <h2>Frequently Asked Questions</h2>
       <details>
         <summary>Does the server keep my downloaded files?</summary>
-        <p>No. Temporary files are stored strictly inside <code>./temp/</code> with a 10-minute TTL and automatically removed by the server cleaner.</p>
+        <p>No. Temporary files are stored with a 10-minute TTL and automatically removed by the server cleaner.</p>
       </details>
       <details>
-        <summary>What is the difference between MP4 and RAW Master?</summary>
-        <p>MP4 Standard targets wide compatibility (H.264/AAC), while RAW Master fetches the highest available native video and audio streams.</p>
+        <summary>Why don't I see 2K, 4K, or 8K buttons on some videos?</summary>
+        <p>High-resolution buttons only appear when the source YouTube video actually provides those resolutions.</p>
       </details>
       <details>
         <summary>Can I run this locally on Arch Linux, Windows, or Termux?</summary>
-        <p>Yes. Install globally via <code>npm install -g wolfie-ytdlpkit</code> or run <code>node server.js</code> directly from the repository.</p>
+        <p>Yes. Install globally via <code>npm install -g @the-flynners/wolfie-ytdlpkit</code> or run <code>node server.js</code> directly from the repository.</p>
       </details>
     </section>
   </main>
@@ -448,6 +485,8 @@
     const infoMeta = document.getElementById('infoMeta');
     const mp4Spec = document.getElementById('mp4Spec');
     const rawSpec = document.getElementById('rawSpec');
+    const noAudioToggle = document.getElementById('noAudioToggle');
+    const actionsGrid = document.getElementById('actionsGrid');
     const ttlBox = document.getElementById('ttlBox');
     const ttlFileName = document.getElementById('ttlFileName');
     const ttlTimer = document.getElementById('ttlTimer');
@@ -510,7 +549,7 @@
 
     function setButtonsDisabled(disabled) {
       checkBtn.disabled = disabled;
-      document.querySelectorAll('.actions button').forEach((b) => (b.disabled = disabled));
+      actionsGrid.querySelectorAll('button').forEach((b) => (b.disabled = disabled));
     }
 
     function startCountdown(expiresAt) {
@@ -532,6 +571,39 @@
       countdownInterval = setInterval(tick, 1000);
     }
 
+    // Map height to readable label
+    function getResolutionLabel(height) {
+      if (height >= 4320) return '🎞️ 8K (4320p)';
+      if (height >= 2160) return '🎞️ 4K (2160p)';
+      if (height >= 1440) return '🎞️ 2K (1440p)';
+      if (height >= 1080) return '📺 MP4 1080p';
+      return `🎬 MP4 ${height}p`;
+    }
+
+    // Render format buttons dynamically based on available video heights
+    function renderActionButtons(availableHeights = []) {
+      actionsGrid.innerHTML = '';
+
+      const audioBtn = document.createElement('button');
+      audioBtn.type = 'button';
+      audioBtn.textContent = '🎵 Audio Only (MP3)';
+      audioBtn.addEventListener('click', () => startDownload('mp3', 0, false));
+      actionsGrid.appendChild(audioBtn);
+
+      const heights = Array.isArray(availableHeights) && availableHeights.length
+        ? availableHeights
+        : [720, 1080];
+
+      for (const h of heights) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = getResolutionLabel(h);
+        if (h > 1080) btn.className = 'btn-raw';
+        btn.addEventListener('click', () => startDownload('mp4', h, noAudioToggle.checked));
+        actionsGrid.appendChild(btn);
+      }
+    }
+
     async function fetchInfo() {
       const val = urlInput.value.trim();
       if (!val) return setStatus('Please enter a URL or song title first.', 'error');
@@ -551,6 +623,7 @@
         infoMeta.textContent = `${data.uploader} • ${data.durationText}`;
         mp4Spec.textContent = `${data.mp4Spec.width}x${data.mp4Spec.height} (${fmtSize(data.mp4Spec.sizeMB)})`;
         rawSpec.textContent = `${data.rawSpec.width}x${data.rawSpec.height} (${fmtSize(data.rawSpec.sizeMB)})`;
+        renderActionButtons(data.availableHeights);
         infoCard.classList.add('show');
         setStatus('Ready to download! Choose a format below.', 'ok');
       } catch (err) {
@@ -560,16 +633,19 @@
       }
     }
 
-    async function startDownload(mode, maxHeight = 1080) {
+    async function startDownload(mode, maxHeight = 1080, noAudio = false) {
       if (!currentUrl) return;
       setButtonsDisabled(true);
-      setStatus(`Preparing download (${mode.toUpperCase()})... Please wait.`);
+      const label = mode === 'mp3'
+        ? 'MP3'
+        : `${maxHeight}p${noAudio ? ' (No Audio)' : ''}`;
+      setStatus(`Preparing download (${label})... Please wait.`);
 
       try {
         const res = await fetch('/api/download', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: currentUrl, mode, maxHeight })
+          body: JSON.stringify({ url: currentUrl, mode, maxHeight, noAudio })
         });
 
         const data = await res.json().catch(() => ({}));
@@ -595,12 +671,18 @@
     urlInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') fetchInfo();
     });
-    document.querySelectorAll('.actions button').forEach((btn) => {
-      btn.addEventListener('click', () => startDownload(btn.dataset.mode, Number(btn.dataset.height) || 1080));
-    });
     redownloadBtn.addEventListener('click', () => {
       if (activeDownloadUrl) window.location.href = activeDownloadUrl;
     });
+
+    // Auto-load URL when opened from the /search page (?url=...)
+    const params = new URLSearchParams(window.location.search);
+    const initialUrl = params.get('url');
+    if (initialUrl) {
+      urlInput.value = initialUrl;
+      syncInputButtons();
+      fetchInfo();
+    }
   </script>
 </body>
 </html>
