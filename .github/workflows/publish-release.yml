@@ -59,13 +59,23 @@ jobs:
             npm publish --access public --provenance
           fi
 
-      - name: Pack tarball & Create GitHub Release
+      - name: Pack tarball & zip, then Create/Update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
+          npm pack
+          tgz_file="$(ls -1 *.tgz | head -n 1)"
+          pkg_dir="wolfie-ytdlpkit-${VERSION}"
+          zip_file="${pkg_dir}.zip"
+
+          mkdir -p "$pkg_dir"
+          tar -xzf "$tgz_file" -C "$pkg_dir" --strip-components=1
+          zip -r "$zip_file" "$pkg_dir"
+
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "Release $RELEASE_TAG already exists; skipping."
+            echo "Release $RELEASE_TAG already exists; uploading assets..."
+            gh release upload "$RELEASE_TAG" "$tgz_file" "$zip_file" --clobber
           else
-            npm pack
-            gh release create "$RELEASE_TAG" *.tgz --title "$RELEASE_TAG" --generate-notes
+            gh release create "$RELEASE_TAG" "$tgz_file" "$zip_file" --title "$RELEASE_TAG" --generate-notes
           fi
