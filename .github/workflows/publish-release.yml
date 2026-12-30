@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to (re)publish, e.g. v2.0.7'
+        description: 'Release tag to (re)publish, e.g. v3.0.5'
         required: true
         type: string
 
@@ -21,10 +21,16 @@ jobs:
     env:
       RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
+      - name: Init SHA-256 repo
+        run: |
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
           ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          clean: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
