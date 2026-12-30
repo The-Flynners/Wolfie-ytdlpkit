@@ -21,16 +21,14 @@ jobs:
     env:
       RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
-      - name: Init SHA-256 repo
+      - name: Checkout (SHA-256 safe)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git init --object-format=sha256
-          git remote add origin "https://github.com/${{ github.repository }}.git"
-
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: refs/tags/${{ inputs.tag || github.ref_name }}
-          clean: false
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          git fetch --depth=1 origin "refs/tags/${RELEASE_TAG}:refs/tags/${RELEASE_TAG}"
+          git checkout --detach "refs/tags/${RELEASE_TAG}"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
