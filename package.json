@@ -21,7 +21,8 @@
     "url": "git+https://github.com/the-flynners/Wolfie-ytdlpkit.git"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
     "start": "node ./bin/cli.js",
