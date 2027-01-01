@@ -193,7 +193,8 @@ export async function downloadVideo(
 export async function downloadAudio(
   queryOrTarget,
   {
-    quality = '0',
+    quality = '320K',
+    format = 'mp3',
     outputDir = DEFAULT_TEMP_DIR,
     autoCleanupMs = DEFAULT_CACHE_TTL_MS,
     embedMetadata = true,
@@ -205,34 +206,32 @@ export async function downloadAudio(
 
   const { url, title, uploader } = await resolveYouTubeTarget(queryOrTarget, { localBinDir });
   const meta = resolveTrackMetadata(title, uploader);
+  const ext = format === 'm4a' ? 'm4a' : 'mp3';
   const baseFileName = sanitizeMediaFilename(`${meta.title} - ${meta.artist}`, 'YouTube_Audio');
 
   const cacheId = generateTimestampId();
-  const filePath = path.join(targetDir, `${cacheId}.mp3`);
+  const filePath = path.join(targetDir, `${cacheId}.${ext}`);
 
-  const args = [
-    '--no-playlist',
-    '--no-warnings',
-    ...YT_EXTRACTOR_ARGS,
-    '-x',
-    '--audio-format',
-    'mp3',
-    '--audio-quality',
-    String(quality)
-  ];
+  const args = ['--no-playlist', '--no-warnings', ...YT_EXTRACTOR_ARGS];
 
-  if (embedMetadata) {
-    const safeId3Title = meta.title.replace(/"/g, '');
-    const safeId3Artist = meta.artist.replace(/"/g, '');
-    args.push(
-      '--postprocessor-args',
-      `ExtractAudio:-metadata title="${safeId3Title}" -metadata artist="${safeId3Artist}"`
-    );
+  if (ext === 'm4a') {
+    // Grab native AAC/M4A stream directly without lossy re-encoding
+    args.push('-f', 'ba[ext=m4a]/ba');
+  } else {
+    args.push('-x', '--audio-format', 'mp3', '--audio-quality', String(quality));
+    if (embedMetadata) {
+      const safeId3Title = meta.title.replace(/"/g, '');
+      const safeId3Artist = meta.artist.replace(/"/g, '');
+      args.push(
+        '--postprocessor-args',
+        `ExtractAudio:-metadata title="${safeId3Title}" -metadata artist="${safeId3Artist}"`
+      );
+    }
   }
 
   args.push('-o', filePath, url);
 
-  await runYtDlp(args, { timeout: 180_000, needFfmpeg: true, localBinDir });
+  await runYtDlp(args, { timeout: 180_000, needFfmpeg: ext === 'mp3', localBinDir });
 
   if (!fs.existsSync(filePath)) {
     throw new Error('yt-dlp failed to generate the audio file.');
@@ -244,7 +243,7 @@ export async function downloadAudio(
 
   return {
     filePath,
-    fileName: `${baseFileName}.mp3`,
+    fileName: `${baseFileName}.${ext}`,
     baseFileName,
     cacheId,
     title: meta.title,
@@ -252,6 +251,7 @@ export async function downloadAudio(
     rawTitle: title,
     uploader,
     url,
+    ext,
     cleanup: () => removeFileSafe(filePath)
   };
 }
